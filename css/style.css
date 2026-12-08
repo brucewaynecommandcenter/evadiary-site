@@ -277,3 +277,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #player.loading video{display:none}
 #player.loading .pv-load{display:block;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45}}
+
+/* closing modals: always-visible controls, and iOS needs cursor:pointer for backdrop taps */
+.modal{cursor:pointer}
+.modal .sheet,.modal .pv{cursor:auto}
+.modal .x.fixed-x{position:fixed;float:none;margin:0;top:calc(12px + env(safe-area-inset-top));right:14px;width:46px;height:46px;border-radius:50%;z-index:5;
+  background:rgba(24,15,9,.92);color:var(--gold);box-shadow:0 0 0 1px rgba(214,180,106,.45),0 8px 22px rgba(0,0,0,.5)}
+.modal .x.fixed-x:hover{background:rgba(50,32,18,.95)}
+.modal .x.fixed-x svg{width:22px;height:22px;stroke-width:1.8}
+.close-btn{display:block;margin:1.8em auto 0;padding:.7em 1.6em;border-radius:2em;font:600 .78em/1 var(--display);letter-spacing:.26em;text-transform:uppercase;color:#2a1c08;
+  background:linear-gradient(170deg,#ecd493,#b8944a 55%,#96783a);box-shadow:0 3px 8px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,245,210,.75)}
+.sheet{padding-top:clamp(34px,7vw,60px)}
+.titlepage .sub{text-wrap:balance;line-height:1.9;max-width:19em}
