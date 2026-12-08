@@ -133,6 +133,18 @@ function layoutLetter(e, idx) {
   if (e.sign) { const s = el('p', 'sign', e.sign); p.inn.append(s); if (!fits(p)) { s.remove(); flush(); p.inn.append(s); } }
   pushPage(p, idx, off);
 }
+function mkPolaroid(ph) {
+  const fig = el('figure', 'polaroid'); fig.tabIndex = 0; fig.setAttribute('role', 'button'); fig.setAttribute('aria-label', 'View photo' + (ph.caption ? ': ' + ph.caption : ''));
+  const box = el('div', 'ph'), img = el('img'); img.alt = ph.caption || ''; img.dataset.pid = ph.id; img.decoding = 'async'; img.draggable = false;
+  box.append(img); fig.append(box, el('figcaption', '', ph.caption || ''));
+  const show = () => openPhoto(ph);
+  fig.addEventListener('click', show); fig.addEventListener('keydown', ev => { if (ev.key === 'Enter') show(); });
+  return fig;
+}
+function frontPhoto() {
+  const ph = S.content.frontispiece; if (!ph) return;
+  const p = mkPage('photos front'), grid = el('div', 'pgrid n1'); grid.append(mkPolaroid(ph)); p.inn.append(grid); pushPage(p, -1, 0);
+}
 function layoutPhotos(e, idx) {
   const per = 2; let off = 0;
   for (let i = 0; i < e.photos.length; i += per) {
@@ -140,11 +152,7 @@ function layoutPhotos(e, idx) {
     if (i === 0 && e.title) p.inn.append(headBlock('', e.title));
     const grid = el('div', 'pgrid n' + group.length);
     for (const ph of group) {
-      const fig = el('figure', 'polaroid'); fig.tabIndex = 0; fig.setAttribute('role', 'button'); fig.setAttribute('aria-label', 'View photo' + (ph.caption ? ': ' + ph.caption : ''));
-      const box = el('div', 'ph'), img = el('img'); img.alt = ph.caption || ''; img.dataset.pid = ph.id; img.decoding = 'async'; img.draggable = false;
-      box.append(img); fig.append(box, el('figcaption', '', ph.caption || ''));
-      const show = () => openPhoto(ph);
-      fig.addEventListener('click', show); fig.addEventListener('keydown', ev => { if (ev.key === 'Enter') show(); });
+      const fig = mkPolaroid(ph);
       grid.append(fig);
     }
     p.inn.append(grid); pushPage(p, idx, off++);
@@ -206,7 +214,8 @@ function buildContents(count) {
 }
 function layoutAll() {
   measure.textContent = ''; S.pages = []; S.pmeta = []; S.entryStart = [];
-  titlePage();
+  titlePage(); frontPhoto();
+  S.tocPage = S.pages.length;
   const toc = buildContents(); toc.forEach(p => pushPage(p, -2, 0));
   S.content.entries.forEach((e, i) => {
     S.entryStart[i] = S.pages.length;
@@ -392,7 +401,7 @@ function goRibbon() {
   goTo(pageToCur(findPage(S.resume.e, S.resume.o)));
 }
 $('#b-prev').addEventListener('click', prev); $('#b-next').addEventListener('click', next);
-$('#b-index').addEventListener('click', () => goTo(pageToCur(1)));
+$('#b-index').addEventListener('click', () => goTo(pageToCur(S.tocPage || 1)));
 $('#b-ribbon').addEventListener('click', goRibbon); ribbon.addEventListener('click', goRibbon);
 $('#b-lock').addEventListener('click', lockUp);
 
