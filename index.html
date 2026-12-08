@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='22' height='26' rx='2' fill='%235a231d'/%3E%3Crect x='8' y='6' width='16' height='20' rx='1' fill='none' stroke='%23d6b46a'/%3E%3Cpath d='M16 12l3 4-3 4-3-4z' fill='%23d6b46a'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/im-fell-english-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=mxey9gco">
+<link rel="stylesheet" href="css/style.css?v=__V__">
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
@@ -61,6 +61,201 @@
 </div>
 
 <noscript><p style="color:#d6b46a;text-align:center;padding:2rem;font-family:serif">This diary needs JavaScript to open.</p></noscript>
-<script src="js/app.js?v=mxey9gco" defer></script>
+
+<!-- Diary visitor and interaction tracker. This code only affects this page. -->
+<script>
+(function () {
+  'use strict';
+  const SITE_ID = 'a-diary';
+  // This is the DIARY webhook specified by the site owner, not Eternore's or PAFP's.
+  // For production, a server-side webhook relay is safer than exposing a webhook in public HTML.
+  const WEBHOOK = 'https://discord.com/api/webhooks/1579899353634439329/itgqLk2TP8lltRs3yNOnw2rCKPWqltWy_Y4z_jZUk7xB4gXoUh8gWsR5KsUUe0IO2QAA';
+  const ENABLED = /^https:\/\/discord\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(WEBHOOK);
+  const started = Date.now();
+  const MAX_ALERTS_PER_TAB = 90;
+  const MAX_EVENTS_STORED = 200;
+  const log = [];
+  const waiting = [];
+  const delivery = { attempted: 0, rejected: 0, lastError: null };
+  let geo = {};
+  let geoReady = false;
+  let sent = 0;
+  let lastScroll = 0;
+  let lastError = 0;
+  let maxScroll = 0;
+  let lastState = '';
+
+  function safe(value, max) {
+    if (value === undefined || value === null || value === '') return 'Unknown';
+    return String(value).slice(0, max || 1024);
+  }
+  function validDetail(details) {
+    const result = {};
+    if (!details || typeof details !== 'object') return result;
+    // Never collect passwords, form values, letter text, or private input.
+    for (const key of ['control','section','direction','milestone','media','state','page']) {
+      if (typeof details[key] === 'string' || typeof details[key] === 'number') {
+        result[key] = safe(details[key], 100);
+      }
+    }
+    return result;
+  }
+  function notify(ev) {
+    if (!ENABLED || sent >= MAX_ALERTS_PER_TAB) return;
+    sent++;
+    const location = [geo.city, geo.region, geo.country_name].filter(Boolean).join(', ') || 'Unknown';
+    const fields = [
+      {name:'Location', value:safe(location), inline:true},
+      {name:'IP address', value:safe(geo.ip), inline:true},
+      {name:'ISP', value:safe(geo.org), inline:true},
+      {name:'Page', value:safe(locationPath()), inline:true},
+      {name:'Referrer', value:safe(document.referrer || 'Direct / none'), inline:true},
+      {name:'Language', value:safe(navigator.language), inline:true},
+      {name:'Screen', value:safe(screen.width + ' × ' + screen.height), inline:true},
+      {name:'Device / Browser', value:safe(navigator.userAgent), inline:false}
+    ];
+    if (ev.type !== 'page_open') {
+      fields.push({name:'Interaction',value:safe(ev.type.replace(/_/g,' ')),inline:true});
+      fields.push({name:'Time on page',value:Math.round(ev.elapsed_ms/1000)+' seconds',inline:true});
+      const details=Object.entries(ev).filter(([k])=>!['type','site_id','elapsed_ms'].includes(k))
+        .map(([k,v])=>k.replace(/_/g,' ')+': '+v).join(' | ');
+      if (details) fields.push({name:'Details',value:safe(details),inline:false});
+    }
+    const payload={username:'A Diary — Visitor Alerts', embeds:[{
+      title:ev.type==='page_open' ? 'New visit — A Diary' : 'A Diary — '+ev.type.replace(/_/g,' '),
+      color:14070890,
+      timestamp:new Date().toISOString(),fields
+    }]};
+    // FormData avoids the application/json CORS preflight. Discord's response
+    // is opaque in no-cors mode: an attempted send is NOT proof of delivery.
+    const form=new FormData();
+    form.append('payload_json',JSON.stringify(payload));
+    delivery.attempted++;
+    fetch(WEBHOOK,{method:'POST',mode:'no-cors',body:form,keepalive:true})
+      .catch(error=>{delivery.rejected++;delivery.lastError=String(error);console.warn('Diary alert failed:',error);});
+  }
+  function locationPath() { return window.location.pathname + window.location.search; }
+  function record(type, details) {
+    const ev={site_id:SITE_ID,type,elapsed_ms:Date.now()-started,...validDetail(details)};
+    log.push(ev);
+    if (log.length>MAX_EVENTS_STORED) log.shift();
+    if (ENABLED && sent + waiting.length < MAX_ALERTS_PER_TAB) {
+      if (geoReady) notify(ev); else waiting.push(ev);
+    }
+  }
+  function finishGeo(data) {
+    if (geoReady) return;
+    geoReady=true;
+    geo=(data && typeof data==='object' && !data.error)? data : {};
+    while(waiting.length) notify(waiting.shift());
+  }
+
+  // Optional hook that js/app.js can call for precise diary events.
+  window.DiaryTrack = function(type, details) {
+    if (!/^[a-z][a-z0-9_]{0,40}$/.test(type)) return;
+    record(type, details);
+  };
+  window.DiaryTrackerDiagnostics=Object.freeze({
+    summary:()=>({site_id:SITE_ID,webhook_configured:ENABLED,total_events:log.length,
+      delivery_attempts:delivery.attempted,network_rejections:delivery.rejected,last_error:delivery.lastError,
+      note:'no-cors requests cannot confirm whether Discord accepted the event',
+      event_counts:log.reduce((o,e)=>(o[e.type]=(o[e.type]||0)+1,o),{})}),
+    export:()=>{
+      const blob=new Blob([JSON.stringify({site_id:SITE_ID,scope:'this browser tab',events:log},null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url;a.download='diary-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+  });
+
+  if (ENABLED) {
+    fetch('https://ipapi.co/json/',{cache:'no-store'})
+      .then(r=>{if(!r.ok)throw Error('IP lookup unavailable');return r.json();})
+      .then(finishGeo).catch(()=>finishGeo({}));
+    setTimeout(()=>finishGeo({}),4000);
+  } else finishGeo({});
+  record('page_open');
+
+  const controls={
+    'b-prev':'previous_page','b-next':'next_page','b-index':'contents_open',
+    'b-ribbon':'ribbon_bookmark','b-lock':'diary_lock','ribbon':'ribbon_bookmark'
+  };
+  document.addEventListener('click',event=>{
+    const target=event.target;
+    if (!(target instanceof Element)) return;
+    const button=target.closest('button');
+    if (button) {
+      if (controls[button.id]) record(controls[button.id],{control:button.id});
+      else if (button.matches('#sheet-wrap .x')) record('letter_close');
+      else if (button.matches('#lightbox .x')) record('photo_close');
+      else if (button.matches('#player .x')) record('video_close');
+      else if (button.closest('#leaves')) record('diary_button',{control:safe(button.getAttribute('aria-label')||button.className||'page control',70)});
+    }
+    const anchor=target.closest('a[href]');
+    if(anchor) {
+      const href=anchor.getAttribute('href')||'';
+      if(href.startsWith('#')) record('navigation',{section:href.slice(1,80)});
+      else if(/^(https?:|mailto:|tel:)/i.test(href)) record('external_link');
+    }
+  },true);
+
+  // These transitions reflect actual UI state (not just a click attempt).
+  function visible(id) {const el=document.getElementById(id);return !!el && !el.hidden;}
+  function observeChanges() {
+    const book=document.getElementById('book');
+    if(!book) return;
+    const snapshot=()=>JSON.stringify({locked:book.classList.contains('locked'),
+      closed:book.classList.contains('closed'),letter:visible('sheet-wrap'),
+      photo:visible('lightbox'),video:visible('player')});
+    lastState=snapshot();
+    let pending=false;
+    const observer=new MutationObserver(()=>{
+      if(pending)return;
+      pending=true;
+      queueMicrotask(()=>{
+        pending=false;
+        const next=snapshot();if(next===lastState)return;
+        const prev=JSON.parse(lastState),now=JSON.parse(next);
+        lastState=next;
+        if(prev.locked!==now.locked)record(now.locked?'diary_locked':'diary_unlocked');
+        if(prev.closed!==now.closed)record(now.closed?'diary_closed':'diary_opened');
+        for(const [key,base] of [['letter','letter'],['photo','photo'],['video','video']]) {
+          if(prev[key]!==now[key])record(base+(now[key]?'_open':'_close'));
+        }
+      });
+    });
+    for(const id of ['book','sheet-wrap','lightbox','player']){
+      const el=document.getElementById(id);
+      if(el)observer.observe(el,{attributes:true,attributeFilter:['class','hidden','style']});
+    }
+  }
+  observeChanges();
+
+  for(const name of ['play','pause','ended']) {
+    document.addEventListener(name,ev=>{
+      const media=ev.target;
+      if(media instanceof HTMLVideoElement)record('video_'+name,{media:media.closest('#player')?'diary_player':'page_video'});
+      if(media instanceof HTMLAudioElement)record('audio_'+name);
+    },true);
+  }
+  document.addEventListener('error',ev=>{
+    if(ev.target instanceof HTMLMediaElement || ev.target instanceof HTMLImageElement)record('media_error');
+  },true);
+  window.addEventListener('error',()=>{
+    if(Date.now()-lastError>5000){lastError=Date.now();record('script_error');}
+  });
+  window.addEventListener('scroll',()=>{
+    if(Date.now()-lastScroll<300)return;
+    lastScroll=Date.now();
+    const total=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+    const pct=Math.min(100,Math.floor(scrollY/total*100));
+    for(const n of [25,50,75,100])if(pct>=n&&maxScroll<n)record('scroll_milestone',{milestone:n});
+    maxScroll=Math.max(maxScroll,pct);
+  },{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden') record('page_hidden');
+  });
+})();
+</script>
+<script src="js/app.js?v=__V__" defer></script>
 </body>
 </html>
