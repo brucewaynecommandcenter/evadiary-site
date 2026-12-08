@@ -115,6 +115,7 @@ function layoutLetter(e, idx) {
   let off = 0, p = mkPage('letter');
   const kick = [fmtDate(e.date), e.place].filter(Boolean).join('  ·  ');
   p.inn.append(headBlock(kick, e.title));
+  if (e.greeting) p.inn.append(el('p', 'greet', e.greeting));
   const flush = () => { pushPage(p, idx, off++); p = mkPage('letter'); };
   (e.body || []).forEach((text, pi) => {
     let rest = text, first = pi === 0, guard = 0;
@@ -407,6 +408,7 @@ function openSheet(e) {
   const kick = e.type === 'sealed' ? (e.opens ? 'sealed until ' + fmtDate(e.opens) : '') : [fmtDate(e.date), e.place].filter(Boolean).join('  ·  ');
   if (kick) box.append(el('p', 'kicker', kick));
   box.append(el('h2', '', e.title || '')); box.insertAdjacentHTML('beforeend', ORN);
+  if (e.greeting) box.append(el('p', 'greet', e.greeting));
   (e.body || []).forEach(t => box.append(el('p', '', t)));
   if (e.sign) box.append(el('p', 'sign', e.sign));
   showModal($('#sheet-wrap'));
