@@ -160,6 +160,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .photos.front .pgrid.n1 .polaroid{width:80%;flex-basis:90%;--r:-2deg}
 .polaroid:nth-child(odd){align-self:flex-start;--r:-3.2deg;margin-left:1%}
 .polaroid:nth-child(even){align-self:flex-end;--r:2.6deg;margin-top:.5em;margin-right:1%}
+.pgrid.g4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.9em .8em;padding:.5em .1em .2em}
+.pgrid.g4 .polaroid{width:auto;min-height:0;align-self:stretch;margin:0;padding:.42em .42em 0}
+.pgrid.g4 .polaroid:nth-child(1){--r:-2.4deg}.pgrid.g4 .polaroid:nth-child(2){--r:1.8deg}
+.pgrid.g4 .polaroid:nth-child(3){--r:1.5deg}.pgrid.g4 .polaroid:nth-child(4){--r:-1.9deg}
+.pgrid.g4 .polaroid::before{width:3.4em;margin-left:-1.7em;height:1.1em;top:-.5em}
+.pgrid.g4 .polaroid figcaption{min-height:1.15em;font-size:1em;padding:.25em .1em .3em}
+.pgrid.g4 .polaroid img{object-position:50% 30%}
 @media(hover:hover){.polaroid:hover{transform:rotate(0) scale(1.035);z-index:3;box-shadow:0 .1em .15em rgba(40,20,5,.35),0 1.3em 2em -.4em rgba(40,20,5,.55)}}
 .polaroid::before{content:"";position:absolute;top:-.7em;left:50%;width:5em;height:1.5em;margin-left:-2.5em;transform:rotate(-2deg);background:linear-gradient(90deg,rgba(236,220,170,.55),rgba(246,232,190,.8),rgba(236,220,170,.55));box-shadow:0 .05em .1em rgba(0,0,0,.2);z-index:2}
 .polaroid .ph{flex:1;min-height:0;position:relative;overflow:hidden;background:linear-gradient(120deg,#cbb894,#b9a27a,#cbb894);background-size:200% 100%;animation:sheen 1.8s linear infinite}
@@ -168,6 +175,18 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .polaroid img.on{opacity:1}
 .polaroid .ph::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 1.4em rgba(50,25,5,.35);pointer-events:none}
 .polaroid figcaption{font-family:var(--note);font-size:1.18em;line-height:1.1;text-align:center;padding:.42em .2em .5em;min-height:2em;color:#3b2c20;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* video */
+.video .page-in{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:visible}
+.video h2{margin-bottom:1.1em}
+.video .polaroid.film{flex:none;width:56%;--r:-1.6deg;cursor:pointer;align-self:center;margin:0}
+.video .polaroid.film.wide{width:88%}
+.video .polaroid.film .ph{flex:none}
+.play{position:absolute;left:50%;top:50%;width:3.4em;height:3.4em;margin:-1.7em 0 0 -1.7em;border-radius:50%;display:grid;place-items:center;z-index:2;
+  background:linear-gradient(160deg,#ecd493,#b8944a 55%,#96783a);box-shadow:0 .3em .8em rgba(0,0,0,.5),inset 0 .08em 0 rgba(255,245,210,.8);transition:transform .35s var(--ease)}
+.play svg{width:1.5em;height:1.5em;fill:#2a1c08;margin-left:.15em}
+@media(hover:hover){.polaroid.film:hover .play{transform:scale(1.1)}}
+.polaroid.film:active .play{transform:scale(.94)}
 
 /* sealed letters */
 .sealed .page-in{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:visible}
@@ -241,3 +260,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+.pv{position:relative;background:#0d0906;padding:clamp(8px,1.6vw,14px);box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(214,180,106,.25);animation:lift .7s var(--ease) both;max-width:min(94vw,1000px);min-width:min(70vw,280px);min-height:160px;display:grid;place-items:center}
+.pv video{display:block;max-width:100%;max-height:calc(100dvh - 90px);background:#000}
+.pv .x{position:absolute;top:-6px;right:-6px;margin:0;float:none;background:rgba(24,15,9,.9);color:var(--gold);box-shadow:0 0 0 1px rgba(214,180,106,.3);z-index:3}
+.pv-load{display:none;margin:0;padding:40px 24px;color:#e2c98f;font:italic 17px/1.4 var(--serif)}
+#player.loading video{display:none}
+#player.loading .pv-load{display:block;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
