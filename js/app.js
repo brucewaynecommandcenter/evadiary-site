@@ -88,7 +88,7 @@ async function attempt() {
   latch.disabled = false; S.busy = false;
 }
 addEventListener('keydown', e => {
-  if (!$('#sheet-wrap').hidden || !$('#lightbox').hidden) { if (e.key === 'Escape') { closeModal($('#sheet-wrap')); closeModal($('#lightbox')); } return; }
+  if (!$('#sheet-wrap').hidden || !$('#lightbox').hidden || !$('#player').hidden) { if (e.key === 'Escape') { closeModal($('#sheet-wrap')); closeModal($('#lightbox')); if (!$('#player').hidden) closeVideo(); } return; }
   if (!S.unlocked) {
     if (/^\d$/.test(e.key)) { setDigit(typeIdx % 4, +e.key); typeIdx++; if (typeIdx % 4 === 0) setTimeout(attempt, 450); }
     else if (e.key === 'Backspace') typeIdx = Math.max(0, typeIdx - 1);
@@ -146,17 +146,44 @@ function frontPhoto() {
   const p = mkPage('photos front'), grid = el('div', 'pgrid n1'); grid.append(mkPolaroid(ph)); p.inn.append(grid); pushPage(p, -1, 0);
 }
 function layoutPhotos(e, idx) {
-  const per = 2; let off = 0;
+  const per = Math.max(1, Math.min(4, e.perPage || 2)); let off = 0;
   for (let i = 0; i < e.photos.length; i += per) {
     const p = mkPage('photos'); const group = e.photos.slice(i, i + per);
     if (i === 0 && e.title) p.inn.append(headBlock('', e.title));
-    const grid = el('div', 'pgrid n' + group.length);
+    const grid = el('div', 'pgrid ' + (per > 2 ? 'g4' : 'n' + group.length));
     for (const ph of group) {
       const fig = mkPolaroid(ph);
       grid.append(fig);
     }
     p.inn.append(grid); pushPage(p, idx, off++);
   }
+}
+const videoCache = new Map();
+function videoURL(e) {
+  if (!videoCache.has(e.vid)) videoCache.set(e.vid, (async () => {
+    const bufs = [];
+    for (let i = 0; i < e.parts; i++) { const r = await fetch(`data/v/${e.vid}-${i}.bin`); if (!r.ok) throw new Error('video'); bufs.push(await open(S.key, await r.arrayBuffer())); }
+    return URL.createObjectURL(new Blob(bufs, { type: e.mime || 'video/mp4' }));
+  })().catch(err => { videoCache.delete(e.vid); throw err; }));
+  return videoCache.get(e.vid);
+}
+async function openVideo(e) {
+  const m = $('#player'), v = $('video', m), load = $('.pv-load', m);
+  v.removeAttribute('src'); v.load(); m.classList.add('loading'); load.textContent = 'Threading the film…'; showModal(m);
+  try { const u = await videoURL(e); if (m.hidden) return; v.src = u; m.classList.remove('loading'); v.play().catch(() => {}); }
+  catch { load.textContent = 'The film could not be loaded. Please try again.'; }
+}
+function closeVideo() { const m = $('#player'), v = $('video', m); v.pause(); closeModal(m); }
+function layoutVideo(e, idx) {
+  const p = mkPage('video');
+  p.inn.append(el('p', 'kicker', 'moving pictures'), el('h2', '', e.title || 'A Film'));
+  const fig = el('figure', 'polaroid film' + (e.poster && e.poster.w > e.poster.h ? ' wide' : '')); fig.tabIndex = 0; fig.setAttribute('role', 'button'); fig.setAttribute('aria-label', 'Play video' + (e.title ? ': ' + e.title : ''));
+  const box = el('div', 'ph');
+  if (e.poster) { box.style.aspectRatio = e.poster.w + ' / ' + e.poster.h; const img = el('img'); img.alt = ''; img.dataset.pid = e.poster.id; img.decoding = 'async'; img.draggable = false; box.append(img); }
+  const play = el('span', 'play'); play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'; box.append(play);
+  fig.append(box, el('figcaption', '', e.caption || 'tap to play'));
+  const go = () => openVideo(e); fig.addEventListener('click', go); fig.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
+  p.inn.append(fig); pushPage(p, idx, 0);
 }
 function layoutSealed(e, idx) {
   const p = mkPage('sealed');
@@ -175,7 +202,7 @@ function layoutSealed(e, idx) {
   };
   label();
   env.addEventListener('click', async () => {
-    if (!canOpen) { env.classList.remove('nope'); void env.offsetWidth; env.classList.add('nope'); return; }
+    if (!canOpen) { env.classList.remove('nope'); void env.offsetWidth; env.classList.add('nope'); if (e.lockedMessage) toast(e.lockedMessage, null, 4200); return; }
     if (!env.classList.contains('broken')) {
       env.classList.remove('ready'); env.classList.add('broken');
       const o = store.get('opened') || []; o.push(e.title + '|' + e.opens); store.set('opened', o); label();
@@ -202,7 +229,7 @@ function buildContents(count) {
   S.content.entries.forEach((e, i) => {
     const row = el('button', 'toc'); row.type = 'button'; row.dataset.entry = i;
     const t = el('span', 't', e.title || 'Untitled');
-    const subtxt = e.type === 'sealed' ? 'sealed letter' : e.type === 'photos' ? 'photographs' : fmtDate(e.date);
+    const subtxt = e.type === 'sealed' ? 'sealed letter' : e.type === 'photos' ? 'photographs' : e.type === 'video' ? 'a film' : fmtDate(e.date);
     if (subtxt) t.append(el('small', '', subtxt));
     row.append(el('span', 'n', ROMAN(i + 1) + '.'), t, el('span', 'd'), el('span', 'p', '0'));
     row.addEventListener('click', () => goTo(pageToCur(S.entryStart[i])));
@@ -219,7 +246,7 @@ function layoutAll() {
   const toc = buildContents(); toc.forEach(p => pushPage(p, -2, 0));
   S.content.entries.forEach((e, i) => {
     S.entryStart[i] = S.pages.length;
-    if (e.type === 'photos') layoutPhotos(e, i); else if (e.type === 'sealed') layoutSealed(e, i); else layoutLetter(e, i);
+    if (e.type === 'photos') layoutPhotos(e, i); else if (e.type === 'sealed') layoutSealed(e, i); else if (e.type === 'video') layoutVideo(e, i); else layoutLetter(e, i);
   });
   toc.forEach(p => p.page.querySelectorAll('.toc').forEach(r => { r.querySelector('.p').textContent = S.entryStart[+r.dataset.entry] + 1; }));
   if (S.mode === 'spread' && S.pages.length % 2) { const b = mkPage('blank'); b.inn.remove(); pushPage(b, -3, 0); }
@@ -390,6 +417,7 @@ async function lockUp() {
   S.closing = true; await goTo(0, 900); S.closing = false;
   S.unlocked = false; S.key = null; S.content = null; S.pages = []; S.pmeta = [];
   photoCache.forEach(p => p.then(u => URL.revokeObjectURL(u)).catch(() => {})); photoCache.clear();
+  videoCache.forEach(p => p.then(u => URL.revokeObjectURL(u)).catch(() => {})); videoCache.clear(); $('#player video').removeAttribute('src');
   try { sessionStorage.removeItem('diary:pw'); } catch {}
   bar.hidden = true; ribbon.hidden = true; book.classList.add('locked'); $('#lock').classList.remove('open');
   wheels.forEach((w, i) => setDigit(i, 0)); typeIdx = 0; $('#lock-msg').textContent = 'Turn the wheels to open';
@@ -431,6 +459,7 @@ async function openPhoto(ph) {
 }
 $('#sheet-wrap').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.x')) closeModal(e.currentTarget); });
 $('#lightbox').addEventListener('click', e => closeModal(e.currentTarget));
+$('#player').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.x')) closeVideo(); });
 
 /* ---------------- ambience: tilt + dust ---------------- */
 if (matchMedia('(hover:hover) and (pointer:fine)').matches && !reduced) {
