@@ -192,6 +192,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* sealed letters */
 .sealed .page-in{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:visible}
 .sealed h2{margin-bottom:1.2em}
+.env-wrap{position:relative;width:82%;display:flex;justify-content:center}
+.env-wrap .env{width:100%}
+.env-note{position:absolute;left:50%;top:50%;width:88%;z-index:6;padding:.75em .9em .85em;background:var(--grain),linear-gradient(170deg,#fffaf0,#f3e7cd);color:var(--ox);
+  font-family:var(--note);font-size:1.42em;line-height:1.18;text-align:center;box-shadow:0 .1em .2em rgba(40,20,5,.3),0 .9em 1.6em -.3em rgba(40,20,5,.55);cursor:pointer;
+  transform:translate(-50%,-50%) rotate(-3deg)}
+.env-note::before{content:"";position:absolute;top:-.45em;left:50%;width:3.2em;height:.95em;margin-left:-1.6em;transform:rotate(2deg);background:linear-gradient(90deg,rgba(236,220,170,.6),rgba(246,232,190,.85),rgba(236,220,170,.6));box-shadow:0 .05em .1em rgba(0,0,0,.2)}
+.env-note.pop{animation:slip 4.6s var(--ease) both}
+@keyframes slip{0%{opacity:0;transform:translate(-50%,-20%) rotate(6deg) scale(.5)}7%{opacity:1;transform:translate(-50%,-54%) rotate(-5deg) scale(1.06)}12%{transform:translate(-50%,-50%) rotate(-3deg) scale(1)}90%{opacity:1;transform:translate(-50%,-50%) rotate(-3deg) scale(1)}100%{opacity:0;transform:translate(-50%,-62%) rotate(-3deg) scale(.96)}}
 .env{position:relative;width:82%;aspect-ratio:1.5;perspective:40em;display:block;filter:drop-shadow(0 .8em .9em rgba(40,20,5,.4));transition:transform .5s var(--ease)}
 @media(hover:hover){.env:hover{transform:translateY(-.25em) rotate(-.6deg)}}
 .env-body{position:absolute;inset:0;border-radius:.2em;background:var(--grain),linear-gradient(160deg,#efe2c4,#dcc9a2);overflow:hidden}
