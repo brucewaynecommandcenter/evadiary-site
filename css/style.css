@@ -125,8 +125,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .head{margin-bottom:1.15em}
 .head .orn{margin:.8em 0 0;width:5.5em;color:var(--gold-dk)}
 .page p{margin:0 0 .78em;white-space:pre-line;hyphens:auto;-webkit-hyphens:auto}
+.page .page-in>:last-child{margin-bottom:0}
 .page p.first::first-letter{font-family:var(--serif);float:left;font-size:3.25em;line-height:.82;padding:.06em .1em 0 0;color:var(--ox)}
-.sign{font-family:var(--hand);font-size:1.02em;line-height:1.8;text-align:right;margin:1.1em .3em 0 0;color:#3a2a55;color:var(--ink)}
+.page p.greet,.sheet p.greet{font-family:var(--hand);font-size:1.05em;line-height:1.7;margin:-.2em 0 .4em;padding:.2em 0 .3em;overflow:hidden;color:var(--ox)}
+.sign{font-family:var(--hand);font-size:1.02em;line-height:1.8;text-align:right;margin:.7em 0 0;padding:.1em .3em .25em 0;overflow:hidden;color:#3a2a55;color:var(--ink)}
 
 /* title page */
 .titlepage .page-in{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
