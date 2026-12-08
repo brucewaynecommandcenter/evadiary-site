@@ -452,6 +452,7 @@ function openSheet(e) {
   if (e.greeting) box.append(el('p', 'greet', e.greeting));
   (e.body || []).forEach(t => box.append(el('p', '', t)));
   if (e.sign) box.append(el('p', 'sign', e.sign));
+  const cb = el('button', 'close-btn', 'Close the letter'); cb.type = 'button'; box.append(cb);
   showModal($('#sheet-wrap'));
 }
 async function openPhoto(ph) {
@@ -461,7 +462,7 @@ async function openPhoto(ph) {
   try { img.src = await photoURL(ph.id); } catch { return; }
   showModal(lb);
 }
-$('#sheet-wrap').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.x')) closeModal(e.currentTarget); });
+$('#sheet-wrap').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.x, .close-btn')) closeModal(e.currentTarget); });
 $('#lightbox').addEventListener('click', e => closeModal(e.currentTarget));
 $('#player').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.x')) closeVideo(); });
 
