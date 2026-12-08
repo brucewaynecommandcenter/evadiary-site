@@ -202,7 +202,7 @@ function layoutSealed(e, idx) {
   };
   label();
   env.addEventListener('click', async () => {
-    if (!canOpen) { env.classList.remove('nope'); void env.offsetWidth; env.classList.add('nope'); if (e.lockedMessage) toast(e.lockedMessage, null, 4200); return; }
+    if (!canOpen) { env.classList.remove('nope'); void env.offsetWidth; env.classList.add('nope'); if (e.lockedMessage) popNote(e.lockedMessage); return; }
     if (!env.classList.contains('broken')) {
       env.classList.remove('ready'); env.classList.add('broken');
       const o = store.get('opened') || []; o.push(e.title + '|' + e.opens); store.set('opened', o); label();
@@ -210,7 +210,11 @@ function layoutSealed(e, idx) {
     }
     openSheet(e);
   });
-  p.inn.append(env, note, sub); pushPage(p, idx, 0);
+  const wrap = el('div', 'env-wrap'), slip = el('div', 'env-note'); slip.setAttribute('role', 'status'); slip.hidden = true;
+  let slipT; const popNote = msg => { slip.textContent = msg; slip.hidden = false; slip.classList.remove('pop'); void slip.offsetWidth; slip.classList.add('pop'); clearTimeout(slipT); slipT = setTimeout(() => { slip.hidden = true; }, 4600); };
+  slip.addEventListener('click', () => { slip.hidden = true; });
+  wrap.append(env, slip);
+  p.inn.append(wrap, note, sub); pushPage(p, idx, 0);
 }
 function titlePage() {
   const t = S.content.titlePage || {}, p = mkPage('titlepage');
