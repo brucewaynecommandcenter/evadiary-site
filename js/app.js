@@ -150,7 +150,7 @@ function layoutPhotos(e, idx) {
   for (let i = 0; i < e.photos.length; i += per) {
     const p = mkPage('photos'); const group = e.photos.slice(i, i + per);
     if (i === 0 && e.title) p.inn.append(headBlock('', e.title));
-    const grid = el('div', 'pgrid ' + (per > 2 ? 'g4' : 'n' + group.length));
+    const grid = el('div', 'pgrid ' + (per > 2 && group.length > 2 ? 'g4' : 'n' + group.length) + (group.length === 1 && group[0].h > group[0].w ? ' tall' : ''));
     for (const ph of group) {
       const fig = mkPolaroid(ph);
       grid.append(fig);
